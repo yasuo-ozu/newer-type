@@ -2,7 +2,7 @@
 //! "newer-type" }`). The generated code reaches newer-type through
 //! `newer_type = ::nt`, as `::newer_type` does not resolve in this crate.
 
-#[nt::announce::announce(crate = ::nt::announce)]
+#[nt::announce::announce(announce = ::nt::announce)]
 pub trait Hello {
     fn hello(&self) -> u8;
 }

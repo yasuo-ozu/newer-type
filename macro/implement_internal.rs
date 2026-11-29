@@ -1,8 +1,6 @@
 use crate::implement::{
     Adt, Argument as ImplementArgument, Implementor, Output as ImplementOutput,
 };
-use announce::helper::TypeLeak;
-use announce::type_leak::{EncodeError, UseSite};
 use proc_macro2::{Span, TokenStream};
 use proc_macro_error::abort;
 use std::collections::{HashMap, HashSet};
@@ -21,9 +19,6 @@ pub struct Input {
     /// The trait to implement instead of the announced one: `#[announce(mock =
     /// ..)]` (announce-std uses it for the std traits).
     pub alternative: Option<Path>,
-    /// The table of the relative types of a trait announced with `repeater =
-    /// ..`.
-    pub type_leak: Option<TypeLeak>,
 }
 
 /// Receives `[__implement_internal!] Trait! => [META] { trait .. }
@@ -31,7 +26,7 @@ pub struct Input {
 /// `(implementor) adt`).
 impl syn::parse::Parse for Input {
     fn parse(input: parse::ParseStream) -> Result<Self> {
-        let oi: announce::helper::Input = input.parse()?;
+        let oi: announce::format::Input = input.parse()?;
         let entry = oi
             .entries
             .first()
@@ -45,7 +40,6 @@ impl syn::parse::Parse for Input {
             adt: target_def,
             trait_def: trait_of(entry)?,
             alternative: entry.mock(),
-            type_leak: entry.type_leak()?,
         })
     }
 }
@@ -56,8 +50,16 @@ impl syn::parse::Parse for Input {
 /// of the same name (`#[announce(emit_item = false)] mod T { trait T {..} }`):
 /// its relative paths then resolve at the `#[implement]` site, and the module
 /// is unwrapped here.
-fn trait_of(entry: &announce::helper::Entry) -> Result<ItemTrait> {
-    match parse2::<Item>(entry.item.clone())? {
+///
+/// The relative types of a trait announced with `repeater = ..` are rewritten
+/// to plain trait projections through the repeater (`<HOST as
+/// $crate::__repeater::RepeaterK<(ARGS,), KEY>>::Type`), which resolve in any
+/// crate (`Entry::item_resolved`). `ARGS` names the generics of the trait by
+/// their own names. It is visible to `ModifyGenerics`, so `modify_trait_generics`
+/// writes the arguments of the implementor there, as it does anywhere in the
+/// trait.
+fn trait_of(entry: &announce::format::Entry) -> Result<ItemTrait> {
+    match entry.item_resolved()? {
         Item::Trait(t) => Ok(t),
         Item::Mod(ItemMod {
             content: Some((_, items)),
@@ -906,49 +908,6 @@ impl Input {
         }
     }
 
-    /// Rewrites the relative types of a trait announced with `repeater = ..` to
-    /// their projections through the repeater (`<() as
-    /// $crate::Repeater<ARGS, ID, N>>::Type`), which resolve in any crate.
-    /// `ARGS` encodes the generics the type uses, here with the arguments
-    /// of the implementor (`#[implement(Trait<u8>)]`), so it must run
-    /// before `modify_trait_generics` replaces the parameters in the text.
-    fn apply_type_leak(&mut self) {
-        let type_leak = match &self.type_leak {
-            Some(type_leak) => type_leak.clone(),
-            None => return,
-        };
-        let params = self.trait_def.generics.params.clone();
-        let args = self.trait_ty_generics().unwrap_or_default();
-        let mut error = None;
-        let completed = type_leak
-            .referrer
-            .complete_args(&args, &params, |ty, ix, done| {
-                match type_leak.entry_args(ix, &UseSite::substituting(&params, done)) {
-                    Ok(args) => Type::Verbatim(type_leak.projection(ix, &args)),
-                    Err(e) => {
-                        error.get_or_insert(e);
-                        ty
-                    }
-                }
-            });
-        let completed = match completed {
-            Ok(completed) => completed,
-            // Too few arguments are reported by `modify_trait_generics`.
-            Err(EncodeError::MissingArgument(_)) => return,
-            Err(e) => abort!(&self.implementor, "{}", e),
-        };
-        let mut item = Item::Trait(self.trait_def.clone());
-        let result = match error {
-            Some(e) => Err(e),
-            None => type_leak.try_apply_at(&mut item, &UseSite::substituting(&params, &completed)),
-        };
-        match (result, item) {
-            (Ok(()), Item::Trait(trait_def)) => self.trait_def = trait_def,
-            (Err(e), _) => abort!(&self.implementor, "{}", e),
-            _ => unreachable!(),
-        }
-    }
-
     /// The arguments of the trait given to the implementor, without the
     /// bindings of the associated types: they are not arguments of the trait
     /// in the header of the impl, and do not map to its parameters.
@@ -1028,7 +987,6 @@ impl Input {
         input.check_bindings();
         input.modify_implr_generics(nonce);
         input.modify_adt_generics(nonce);
-        input.apply_type_leak();
         input.modify_trait_generics();
         match &input.adt {
             Adt::Enum(item_enum) => item_enum.emit_impl(&input, nonce),

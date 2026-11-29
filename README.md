@@ -50,10 +50,10 @@ impl SayHello for MyName {
 ```rust
 use newer_type::{announce::announce, implement};
 
-// `crate = ::newer_type::announce` is required when your crate does not depend
+// `announce = ::newer_type::announce` is required when your crate does not depend
 // on `announce` itself (see the note below).
 // `allow_std_prelude` lets the signatures name `String` without a path.
-#[announce(crate = ::newer_type::announce, allow_std_prelude = true)]
+#[announce(announce = ::newer_type::announce, allow_std_prelude = true)]
 trait SayHello {
     fn say_hello(&self) -> String;
 }
@@ -70,20 +70,21 @@ pub struct MyName(String);
 
 That's it! The selected traits are automatically implemented for you.
 
-> **Note: `crate = ::newer_type::announce`.** `newer-type` re-exports `announce`, so a crate needs
+> **Note: `announce = ::newer_type::announce`.** `newer-type` re-exports `announce`, so a crate needs
 > no dependency on it, but then `#[announce]` must be told where its runtime is:
-> `#[newer_type::announce::announce(crate = ::newer_type::announce)]`. Without the option the
-> macro looks for a dependency named `announce` in your `Cargo.toml`, and a crate that has none
-> fails with errors that do not name the cause: ``cannot find `announce` in the list of imported
-> crates`` and ``cannot find attribute `__announce` in this scope``. If you see either, add
-> `crate = ::newer_type::announce` (or depend on `announce` directly and drop the option).
+> `#[newer_type::announce::announce(announce = ::newer_type::announce)]`. Without the option the
+> macro names its runtime `::announce` (`Cargo.toml` is not read), and a crate that has no
+> dependency of that name fails with errors that do not name the cause: ``cannot find `announce`
+> in the list of imported crates`` and ``cannot find attribute `__announce` in this scope``. If you
+> see either, add `announce = ::newer_type::announce` (or depend on `announce` directly and drop
+> the option).
 
 ### Announcing a trait
 
 A trait is made available to `#[implement]` by announcing it with the
 [`announce`](https://docs.rs/announce) attribute, which this crate re-exports so that a crate
 without a dependency on `announce` can write
-`#[newer_type::announce::announce(crate = ::newer_type::announce)]`. `#[announce]` emits a
+`#[newer_type::announce::announce(announce = ::newer_type::announce)]`. `#[announce]` emits a
 `macro_rules!` with the name of the trait next to it; `#[implement(SayHello)]` calls it to read
 the trait, in any crate.
 
@@ -98,12 +99,12 @@ there, and it reports one that would not, at the trait:
 ```rust
 use newer_type::{announce::{announce, define_repeater}, implement};
 
-define_repeater!(pub Repeater); // at a path that the users of the trait can reach
+define_repeater!(crate::__repeater); // at a path that the users of the trait can reach
 
 pub struct Meters(pub u32);
 
 // `Meters` is relative: it means something only in this crate.
-#[announce(crate = ::newer_type::announce, repeater = crate::Repeater)]
+#[announce(announce = ::newer_type::announce, repeater = crate::__repeater)]
 trait Measure {
     fn measure(&self) -> Meters;
 }
@@ -153,7 +154,7 @@ edition 2021, that feature is enabled for the macro crate only, which runs on th
 ## Implementing the traits of `std`
 
 The traits of Rust's standard library are mirrored by the
-[`announce-std`](https://docs.rs/announce-std) crate (add `announce-std = "0.2"` to your
+[`announce-std`](https://docs.rs/announce-std) crate (add `announce-std = "0.3"` to your
 `Cargo.toml`). Name a trait through it, and `#[implement]` implements the real `std`/`core`
 trait:
 
@@ -183,7 +184,7 @@ Add this to your Cargo.toml:
 ```Cargo.toml
 [dependencies]
 newer-type = "0.5"
-announce-std = "0.2" # only to implement the traits of `std`
+announce-std = "0.3" # only to implement the traits of `std`
 ```
 
 # License
