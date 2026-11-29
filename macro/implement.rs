@@ -171,9 +171,9 @@ impl Implementor {
         }
         // `Trait! { [Trait!, <newer_type>::__implement_internal!] (implementor)
         // adt }`
-        announce::helper::ContList(vec![
-            announce::helper::Cont::bang(path),
-            announce::helper::Cont::bang(parse_quote!(#newer_type::__implement_internal)),
+        announce::format::ContList(vec![
+            announce::format::Cont::bang(path),
+            announce::format::Cont::bang(parse_quote!(#newer_type::__implement_internal)),
         ])
         .invoke(quote! { #input })
     }

@@ -7,13 +7,13 @@
 use newer_type::announce::{announce, define_repeater};
 use newer_type::implement;
 
-define_repeater!(pub Repeater);
+define_repeater!(crate::__repeater);
 
 pub struct Meters(pub u32);
 
 /// A plain trait, and one with a relative type (`Meters`) that needs the
 /// repeater.
-#[announce(crate = ::newer_type::announce, repeater = crate::Repeater)]
+#[announce(announce = ::newer_type::announce, repeater = crate::__repeater)]
 pub trait Measure {
     fn measure(&self) -> Meters;
     fn scaled(&self, by: u32) -> u32;

@@ -9,15 +9,15 @@ pub use newer_type_macro::__implement_internal;
 /// its traits for [`implement`] without depending on `announce` itself:
 ///
 /// ```text
-/// #[newer_type::announce::announce(crate = ::newer_type::announce)]
+/// #[newer_type::announce::announce(announce = ::newer_type::announce)]
 /// pub trait MyTrait { /* .. */ }
 /// ```
 ///
-/// **The option `crate = ::newer_type::announce` is required** in a crate that
-/// has no dependency on `announce` of its own: `#[announce]` takes the path to
-/// its runtime from the dependency named `announce` in the crate's
-/// `Cargo.toml`, and a crate that has none fails with errors that do not name
-/// the cause (``cannot find `announce` in the list of imported crates``,
+/// **The option `announce = ::newer_type::announce` is required** in a crate that
+/// has no dependency on `announce` of its own: by default `#[announce]` names
+/// its runtime `::announce` (`Cargo.toml` is not read), and a crate that has no
+/// dependency of that name fails with errors that do not name the cause
+/// (``cannot find `announce` in the list of imported crates``,
 /// ``cannot find attribute `__announce` in this scope``). A crate that depends
 /// on `announce` directly can omit the option. See [`implement`] for the rules
 /// of an announced trait.
@@ -85,9 +85,9 @@ pub use announce;
 /// ```
 /// use newer_type::{announce::announce, implement};
 ///
-/// // `crate = ..` is needed when the crate does not depend on `announce` itself.
+/// // `announce = ..` is needed when the crate does not depend on `announce` itself.
 /// // `allow_std_prelude` lets the signatures name `String` without a path.
-/// #[announce(crate = ::newer_type::announce, allow_std_prelude = true)]
+/// #[announce(announce = ::newer_type::announce, allow_std_prelude = true)]
 /// trait SayHello {
 ///     fn say_hello(&self) -> String;
 /// }
@@ -109,9 +109,9 @@ pub use announce;
 /// - `mock = path`: implement the trait at `path` instead of the announced one.
 ///   The announced trait mirrors the real one (this is how the traits of `std` are
 ///   made available: see [`announce-std`](https://docs.rs/announce-std)).
-/// - `repeater = crate::Repeater`: the signatures may name types that do not
+/// - `repeater = crate::__repeater`: the signatures may name types that do not
 ///   resolve outside the defining crate (see below).
-/// - `crate = path`: the path to the `announce` crate; `::newer_type::announce`
+/// - `announce = path`: the path to the `announce` crate; `::newer_type::announce`
 ///   for a crate without a direct dependency on `announce`.
 /// - `allow_std_prelude = true`, `allow_primitive = false`: which bare names
 ///   are accepted without a repeater.
@@ -133,11 +133,11 @@ pub use announce;
 /// use newer_type::{announce::{announce, define_repeater}, implement};
 ///
 /// // At a path that the users of the trait can reach.
-/// define_repeater!(pub Repeater);
+/// define_repeater!(crate::__repeater);
 ///
 /// type TypeFromContext = usize;
 ///
-/// #[announce(crate = ::newer_type::announce, repeater = crate::Repeater)]
+/// #[announce(announce = ::newer_type::announce, repeater = crate::__repeater)]
 /// trait MyTrait {
 ///     fn my_fn(&self, t: TypeFromContext) -> Box<usize>;
 /// }

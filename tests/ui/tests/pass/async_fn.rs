@@ -9,7 +9,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll, Wake, Waker};
 
-#[announce(crate = ::newer_type_test_facade::newer_type::announce)]
+#[announce(announce = ::newer_type_test_facade::newer_type::announce)]
 trait Counter {
     async fn get(&self) -> u8;
     async fn add(&mut self, n: u8) -> u8;

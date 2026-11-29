@@ -3,12 +3,12 @@ use newer_type::{
     implement,
 };
 
-define_repeater!(pub Repeater);
+define_repeater!(crate::__repeater);
 
 mod m {
     type T = usize;
     #[allow(dead_code)]
-    #[super::announce(repeater = crate::Repeater)]
+    #[super::announce(repeater = crate::__repeater)]
     pub trait MyNewTrait {
         type MyType<'a>
         where

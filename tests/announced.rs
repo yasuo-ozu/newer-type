@@ -5,7 +5,7 @@ use newer_type::announce::{announce, define_repeater};
 use newer_type::implement;
 use std::marker::PhantomData;
 
-define_repeater!(pub Repeater);
+define_repeater!(crate::__repeater);
 
 // ---- a trait with absolute paths needs no option
 // --------------------------------
@@ -29,10 +29,10 @@ fn plain_announce() {
     assert_eq!(PlainWrap(3).plain(), "plain 3");
 }
 
-// ---- `crate = ..` names the announce runtime through newer-type
+// ---- `announce = ..` names the announce runtime through newer-type
 // ------------------
 
-#[newer_type::announce::announce(crate = ::newer_type::announce, allow_std_prelude = true)]
+#[newer_type::announce::announce(announce = ::newer_type::announce, allow_std_prelude = true)]
 trait ViaReexport {
     fn via(&self) -> Option<u8>;
 }
@@ -82,7 +82,7 @@ pub struct Tagged<T>(pub T);
 #[derive(Debug, PartialEq)]
 pub struct Plainly(pub u8);
 
-#[announce(repeater = crate::Repeater)]
+#[announce(repeater = crate::__repeater)]
 trait Tag<T> {
     fn tag(&self, t: T) -> Tagged<T>;
     fn plainly(&self) -> Plainly;
@@ -127,7 +127,7 @@ fn repeater_with_trait_arguments() {
 }
 
 // A defaulted parameter, omitted by `#[implement]`.
-#[announce(repeater = crate::Repeater)]
+#[announce(repeater = crate::__repeater)]
 trait Defaulted<T = u8> {
     fn defaulted(&self, t: T) -> Tagged<T>;
 }
@@ -151,7 +151,7 @@ fn repeater_with_defaulted_parameter() {
 }
 
 // A relative type that names a generic of the method.
-#[announce(repeater = crate::Repeater)]
+#[announce(repeater = crate::__repeater)]
 trait Generic {
     fn generic<U>(&self, u: U) -> Tagged<U>;
     // A provided method: its body is not forwarded, and is not analysed.
@@ -177,7 +177,7 @@ fn repeater_with_method_generics() {
 }
 
 // A relative type in an associated type and with a lifetime.
-#[announce(repeater = crate::Repeater)]
+#[announce(repeater = crate::__repeater)]
 trait Borrow2 {
     type Out<'a>
     where

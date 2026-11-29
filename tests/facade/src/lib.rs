@@ -2,13 +2,13 @@
 //! `#[implement]` with it, without a dependency on `announce` of its own.
 pub use newer_type;
 
-newer_type::announce::define_repeater!(pub Repeater);
+newer_type::announce::define_repeater!(crate::__repeater);
 
 pub struct Foo(pub u8);
 
 /// A parameter typed `crate::Foo` (it must read `$crate::Foo` in the
 /// trampoline).
-#[newer_type::announce::announce(crate = ::newer_type::announce)]
+#[newer_type::announce::announce(announce = ::newer_type::announce)]
 pub trait UsesFoo {
     fn get(&self, b: crate::Foo) -> u8;
 }
@@ -24,8 +24,8 @@ mod inner {
 }
 use inner::Local;
 
-/// A relative (leaked) type, resolved through `Repeater`.
-#[newer_type::announce::announce(crate = ::newer_type::announce, repeater = crate::Repeater)]
+/// A relative (leaked) type, resolved through the repeater `__repeater`.
+#[newer_type::announce::announce(announce = ::newer_type::announce, repeater = crate::__repeater)]
 pub trait MakesLocal {
     fn make(&self) -> Local;
 }
@@ -37,10 +37,10 @@ impl MakesLocal for u8 {
 }
 
 /// Announced twice: the announcements merge through the hidden runner
-/// attribute, which is reached through `crate = ::newer_type::announce` as
+/// attribute, which is reached through `announce = ::newer_type::announce` as
 /// well.
-#[newer_type::announce::announce(crate = ::newer_type::announce)]
-#[newer_type::announce::announce(crate = ::newer_type::announce, allow_std_prelude = true)]
+#[newer_type::announce::announce(announce = ::newer_type::announce)]
+#[newer_type::announce::announce(announce = ::newer_type::announce, allow_std_prelude = true)]
 pub trait Merged {
     fn label(&self) -> String;
 }

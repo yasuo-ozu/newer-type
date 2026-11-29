@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Built on [announce](https://docs.rs/announce) 0.3 (and `announce-std = "0.3"` for the traits of
+  `std`). `newer_type::announce` is the `announce` 0.3 crate, so its changes apply to a trait
+  announced through the re-export (see the announce changelog):
+  - the option `crate = path` of `#[announce]` is `announce = path`: `crate = path` is an error,
+    and is read as `announce = path`. The path is no longer found in `Cargo.toml`: it is
+    `::announce` unless the option says otherwise;
+  - `define_repeater!` takes the path of a module: `define_repeater!(crate::__repeater)` with
+    `repeater = crate::__repeater`, instead of `define_repeater!(pub Repeater)` with
+    `repeater = crate::Repeater`.
+
+  `#[implement]` is unchanged, and the MSRV stays 1.60.
+- A trait announced with `repeater = ..` reaches `#[implement]` with its relative types written as
+  plain trait projections of the repeater (`Entry::item_resolved`). `#[implement]` writes the
+  arguments of the implementor (`#[implement(Trait<u8>)]`, `#[implement(for<U> Trait<U>)]`,
+  omitted defaults) into them as it does anywhere else in the trait.
+
 ## [0.5.0] — 2026-10-18
 
 ### Changed
