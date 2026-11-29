@@ -183,7 +183,7 @@ Add this to your Cargo.toml:
 
 ```Cargo.toml
 [dependencies]
-newer-type = "0.5"
+newer-type = "0.6"
 announce-std = "0.3" # only to implement the traits of `std`
 ```
 
